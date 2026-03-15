@@ -7,12 +7,16 @@ function verifyToken(req, res, next) {
   const auth  = req.headers["authorization"];
   const token = auth && auth.split(" ")[1]; // Bearer <token>
 
-  if (!token) return res.status(401).json({ success: false, error: "No token provided" });
+  if (!token) {
+    console.log("Auth Error: No token provided");
+    return res.status(401).json({ success: false, error: "No token provided" });
+  }
 
   try {
     req.user = jwt.verify(token, process.env.JWT_SECRET);
     next();
-  } catch {
+  } catch (err) {
+    console.log("Auth Error: JWT Verify Failed", err.message);
     return res.status(403).json({ success: false, error: "Invalid or expired token" });
   }
 }
@@ -20,7 +24,7 @@ function verifyToken(req, res, next) {
 // Only main admin
 function verifyMainAdmin(req, res, next) {
   verifyToken(req, res, () => {
-    if (req.user.role !== "superadmin")
+    if (req.user.role !== "main-admin")
       return res.status(403).json({ success: false, error: "Main admin access required" });
     next();
   });
@@ -29,8 +33,13 @@ function verifyMainAdmin(req, res, next) {
 // Company admin OR main admin
 function verifyCompanyAdmin(req, res, next) {
   verifyToken(req, res, () => {
-    if (!["superadmin", "company_admin"].includes(req.user.role))
+    const role = (req.user.role || "").toLowerCase().replace("_", "-");
+    console.log("Verifying Access - Normalized Role:", role, "Original:", req.user.role);
+    
+    if (!["main-admin", "company-admin", "superadmin", "admin"].includes(role)) {
+      console.log("Access Denied - Role mismatch. User role:", req.user.role);
       return res.status(403).json({ success: false, error: "Company admin access required" });
+    }
     next();
   });
 }

@@ -30,7 +30,8 @@ async function getDrivers(req, res) {
   try {
     const company_id = req.user.company_id;
     const [rows] = await db.query(
-      `SELECT d.driver_id, d.name, d.phone,
+      `SELECT d.driver_id, d.name, d.phone, d.licence_number AS license,
+              d.experience, d.status,
               b.bus_number, b.bus_id
        FROM drivers d
        LEFT JOIN driver_bus_assign dba ON d.driver_id = dba.driver_id
@@ -49,20 +50,36 @@ async function getDrivers(req, res) {
 async function addDriver(req, res) {
   try {
     const company_id = req.user.company_id;
-    const { name, phone, password } = req.body;
-    if (!name || !phone || !password)
-      return res.status(400).json({ success: false, error: "name, phone, password required" });
+    const { name, phone, license } = req.body;
+    
+    // We strictly require name and phone. Support for license is optional.
+    if (!name || !phone)
+      return res.status(400).json({ success: false, error: "Name and Phone are required." });
+
+    // Validate phone for exactly 10 digits
+    if (!/^\d{10}$/.test(phone)) {
+      return res.status(400).json({ success: false, error: "Phone number must be exactly 10 digits." });
+    }
 
     // Check duplicate phone
     const [existing] = await db.query("SELECT driver_id FROM drivers WHERE phone = ? LIMIT 1", [phone]);
     if (existing.length)
-      return res.status(409).json({ success: false, error: "Phone number already registered" });
+      return res.status(409).json({ success: false, error: "Driver with this phone number already exists." });
+
+    // Automatically generate 8-character random password
+    const password = Math.random().toString(36).slice(-8);
 
     const [result] = await db.query(
-      "INSERT INTO drivers (company_id, name, phone, password) VALUES (?, ?, ?, ?)",
-      [company_id, name, phone, password]
+      "INSERT INTO drivers (company_id, name, phone, password, licence_number, status) VALUES (?, ?, ?, ?, ?, 'active')",
+      [company_id, name, phone, password, license || null]
     );
-    return res.status(201).json({ success: true, driver_id: result.insertId, message: "Driver added" });
+
+    return res.status(201).json({ 
+        success: true, 
+        driver_id: result.insertId, 
+        password: password, 
+        message: "Driver added successfully" 
+    });
   } catch (err) {
     return res.status(500).json({ success: false, error: err.message });
   }
@@ -125,4 +142,29 @@ async function getAssignedBus(req, res) {
   }
 }
 
-module.exports = { getDashboard, getDrivers, addDriver, getBuses, getRoutes, getAssignedBus };
+// ── POST /api/company/buses ──────────────────────────────
+async function addBus(req, res) {
+  try {
+    const company_id = req.user.company_id;
+    const { bus_number, model, capacity, route_id } = req.body;
+
+    if (!bus_number || !model) {
+      return res.status(400).json({ success: false, error: "Bus number and model are required." });
+    }
+
+    const [result] = await db.query(
+      "INSERT INTO buses (company_id, bus_number, model, capacity, route_id, status) VALUES (?, ?, ?, ?, ?, 'active')",
+      [company_id, bus_number, model, capacity || 40, route_id || null]
+    );
+
+    return res.status(201).json({
+      success: true,
+      bus_id: result.insertId,
+      message: "Bus added successfully"
+    });
+  } catch (err) {
+    return res.status(500).json({ success: false, error: err.message });
+  }
+}
+
+module.exports = { getDashboard, getDrivers, addDriver, getBuses, getRoutes, getAssignedBus, addBus };

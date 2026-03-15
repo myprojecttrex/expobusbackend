@@ -1,11 +1,12 @@
 const express = require("express");
 const router  = express.Router();
 const { verifyCompanyAdmin, verifyDriver } = require("../middleware/auth");
-const { getDashboard, getDrivers, addDriver, getBuses, getRoutes, getAssignedBus } = require("../controllers/companyController");
+const { getDashboard, getDrivers, addDriver, getBuses, getRoutes, getAssignedBus, addBus } = require("../controllers/companyController");
 router.get("/dashboard",   verifyCompanyAdmin, getDashboard);
 router.get("/drivers",     verifyCompanyAdmin, getDrivers);
 router.post("/drivers",    verifyCompanyAdmin, addDriver);
 router.get("/buses",       verifyCompanyAdmin, getBuses);
+router.post("/buses",      verifyCompanyAdmin, addBus);
 router.get("/routes",      verifyCompanyAdmin, getRoutes);
 router.get("/driver/bus",  verifyDriver,       getAssignedBus);
 module.exports = router;

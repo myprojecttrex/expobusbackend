@@ -27,10 +27,10 @@ async function mainAdminLogin(req, res) {
     if (admin.password !== password)
       return res.status(401).json({ success: false, error: "Invalid credentials" });
 
-    const token = makeToken({ id: admin.id, username: admin.username, role: "superadmin" });
+    const token = makeToken({ id: admin.id, username: admin.username, role: "main-admin" });
     return res.json({
       success: true, token,
-      user: { id: admin.id, username: admin.username, role: "superadmin" },
+      user: { id: admin.id, username: admin.username, role: "main-admin" },
     });
   } catch (err) {
     console.error(err);
@@ -66,7 +66,7 @@ async function companyAdminLogin(req, res) {
       id: admin.company_admin_id,
       username: admin.username,
       company_id: admin.company_id,
-      role: "company_admin",
+      role: "company-admin",
     });
     return res.json({
       success: true, token,
@@ -78,7 +78,7 @@ async function companyAdminLogin(req, res) {
         company_name: admin.company_name,
         company_phone: admin.company_phone,
         address: admin.address,
-        role: "company_admin",
+        role: "company-admin",
       },
     });
   } catch (err) {
